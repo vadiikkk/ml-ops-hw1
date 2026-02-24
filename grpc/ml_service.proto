@@ -1,0 +1,105 @@
+syntax = "proto3";
+
+package ml_service;
+
+service MLService {
+  rpc HealthCheck(HealthRequest) returns (HealthResponse);
+  rpc GetAvailableModels(Empty) returns (AvailableModelsResponse);
+  rpc TrainModel(TrainRequest) returns (TrainResponse);
+  rpc Predict(PredictRequest) returns (PredictResponse);
+  rpc ListModels(Empty) returns (ListModelsResponse);
+  rpc GetModelInfo(ModelInfoRequest) returns (ModelInfoResponse);
+  rpc RetrainModel(RetrainRequest) returns (RetrainResponse);
+  rpc DeleteModel(DeleteModelRequest) returns (DeleteModelResponse);
+  rpc ListDatasets(Empty) returns (ListDatasetsResponse);
+  rpc UploadDataset(UploadDatasetRequest) returns (UploadDatasetResponse);
+}
+
+message Empty {}
+
+message HealthRequest {}
+
+message HealthResponse {
+  string status = 1;
+  string message = 2;
+}
+
+message AvailableModelsResponse {
+  repeated string model_types = 1;
+}
+
+message TrainRequest {
+  string model_type = 1;
+  string model_name = 2;
+  string hyperparameters_json = 3;
+  bytes dataset = 4;
+}
+
+message TrainResponse {
+  string message = 1;
+  string model_name = 2;
+}
+
+message PredictRequest {
+  string model_name = 1;
+  repeated FeatureVector data = 2;
+}
+
+message FeatureVector {
+  repeated float features = 1;
+}
+
+message PredictResponse {
+  repeated string predictions = 1;
+}
+
+message ListModelsResponse {
+  repeated ModelInfoResponse models = 1;
+}
+
+message ModelInfoRequest {
+  string model_name = 1;
+}
+
+message ModelInfoResponse {
+  string name = 1;
+  string model_type = 2;
+  bool is_trained = 3;
+  string hyperparameters_json = 4;
+}
+
+message RetrainRequest {
+  string model_name = 1;
+  string hyperparameters_json = 2;
+  bytes dataset = 3;
+}
+
+message RetrainResponse {
+  string message = 1;
+}
+
+message DeleteModelRequest {
+  string model_name = 1;
+}
+
+message DeleteModelResponse {
+  string message = 1;
+}
+
+message ListDatasetsResponse {
+  repeated DatasetInfo datasets = 1;
+}
+
+message DatasetInfo {
+  string name = 1;
+  string path = 2;
+}
+
+message UploadDatasetRequest {
+  string dataset_name = 1;
+  bytes dataset = 2;
+}
+
+message UploadDatasetResponse {
+  string message = 1;
+}

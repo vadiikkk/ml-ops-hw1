@@ -1,0 +1,41 @@
+services:
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: server /data --console-address ":9001"
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  clearml-server:
+    image: allegroai/clearml-server:latest
+    container_name: clearml-server
+    ports:
+      - "8080:8080"
+      - "8008:8008"
+    environment:
+      CLEARML_HOST_IP: localhost
+    volumes:
+      - clearml_data:/opt/clearml/data
+      - clearml_elasticsearch:/opt/clearml/elasticsearch
+      - clearml_mongo:/data/db
+      - clearml_redis:/data
+    depends_on:
+      - minio
+
+volumes:
+  minio_data:
+  clearml_data:
+  clearml_elasticsearch:
+  clearml_mongo:
+  clearml_redis:

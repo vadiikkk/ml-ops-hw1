@@ -1,0 +1,75 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: clearml-pvc
+  namespace: mlops-hw1
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clearml-server
+  namespace: mlops-hw1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: clearml-server
+  template:
+    metadata:
+      labels:
+        app: clearml-server
+    spec:
+      containers:
+      - name: clearml-server
+        image: allegroai/clearml-server:latest
+        ports:
+        - containerPort: 8080
+          name: api
+        - containerPort: 8008
+          name: web
+        env:
+        - name: CLEARML_HOST_IP
+          value: "clearml-service"
+        - name: SERVICES__DEFAULT_URL
+          value: "http://clearml-service:8080"
+        - name: SERVICES__WEB_URL
+          value: "http://clearml-service:8008"
+        volumeMounts:
+        - name: clearml-storage
+          mountPath: /opt/clearml/data
+        resources:
+          requests:
+            memory: "2Gi"
+            cpu: "500m"
+          limits:
+            memory: "4Gi"
+            cpu: "2000m"
+      volumes:
+      - name: clearml-storage
+        persistentVolumeClaim:
+          claimName: clearml-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clearml-service
+  namespace: mlops-hw1
+spec:
+  selector:
+    app: clearml-server
+  ports:
+  - name: api
+    port: 8080
+    targetPort: 8080
+    nodePort: 30080
+  - name: web
+    port: 8008
+    targetPort: 8008
+    nodePort: 30088
+  type: NodePort

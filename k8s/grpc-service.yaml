@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grpc-service
+  namespace: mlops-hw1
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grpc-service
+  template:
+    metadata:
+      labels:
+        app: grpc-service
+    spec:
+      containers:
+      - name: grpc
+        image: mlops-hw1:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 50051
+        command: ["python", "run_grpc.py"]
+        env:
+        - name: MINIO_ENDPOINT
+          value: "http://minio-service:9000"
+        - name: MINIO_ACCESS_KEY
+          value: "minioadmin"
+        - name: MINIO_SECRET_KEY
+          value: "minioadmin"
+        - name: MINIO_BUCKET
+          value: "models"
+        - name: CLEARML_API_HOST
+          value: "http://clearml-service:8080"
+        - name: CLEARML_WEB_HOST
+          value: "http://clearml-service:8008"
+        volumeMounts:
+        - name: models-storage
+          mountPath: /app/models_storage
+        - name: data-storage
+          mountPath: /app/data
+        resources:
+          requests:
+            memory: "512Mi"
+            cpu: "200m"
+          limits:
+            memory: "2Gi"
+            cpu: "1000m"
+      volumes:
+      - name: models-storage
+        persistentVolumeClaim:
+          claimName: models-pvc
+      - name: data-storage
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: grpc-service
+  namespace: mlops-hw1
+spec:
+  selector:
+    app: grpc-service
+  ports:
+  - port: 50051
+    targetPort: 50051
+  type: ClusterIP
